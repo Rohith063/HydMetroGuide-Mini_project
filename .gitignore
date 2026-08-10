@@ -1,0 +1,35 @@
+# Documents & Research Papers
+*.pdf
+*.doc
+*.docx
+*.pptx
+*.tex
+*.txt
+
+# Exclude README.md and requirements.txt from exclusion list
+!README.md
+!requirements.txt
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$*
+
+# Environment & builds
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+
+# IDE / Editor configuration
+.vscode/
+.idea/
+.project
+.pydevproject
+
+# System & miscellaneous
+.DS_Store
+Thumbs.db
+*.log

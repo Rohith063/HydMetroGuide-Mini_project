@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hyderabad Metro — Route Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ── RESET & VARIABLES ───────────────────────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:       #0d1117;
+  --bg2:      #111827;
+  --surface:  rgba(255,255,255,0.06);
+  --border:   rgba(255,255,255,0.10);
+  --gold:     hsl(38,92%,50%);
+  --gold-lt:  hsl(38,80%,65%);
+  --gold-dk:  hsl(38,90%,38%);
+  --text:     #f0ece4;
+  --muted:    #8a8070;
+  --red:      #ef4444;
+  --blue:     #3b82f6;
+  --green:    #22c55e;
+  --font-d:   'Playfair Display', serif;
+  --font-b:   'DM Sans', sans-serif;
+  --radius:   16px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-b);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ── HEADER ──────────────────────────────────────────────────────────── */
+header {
+  position: fixed;
+  top:0; left:0; right:0;
+  z-index: 100;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  background: rgba(13,17,23,0.75);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  justify-content: space-between;
+  animation: slideDown 0.5s ease;
+}
+
+@keyframes slideDown {
+  from { opacity:0; transform:translateY(-10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; text-decoration: none;
+}
+
+.logo-img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.logo-text {
+  font-family: var(--font-d);
+  font-size: 20px; font-weight: 600; color: var(--text);
+}
+.logo-text span { color: var(--gold); }
+
+nav { display: flex; gap: 32px; align-items: center; }
+
+nav button {
+  background: none; border: none;
+  color: var(--muted);
+  font-family: var(--font-b); font-size: 14px;
+  cursor: pointer; padding: 6px 0;
+  transition: color 0.2s;
+  position: relative;
+}
+nav button::after {
+  content:''; position:absolute; bottom:0; left:0;
+  width:0; height:1.5px; background:var(--gold);
+  transition: width 0.25s;
+}
+nav button:hover { color: var(--text); }
+nav button:hover::after { width: 100%; }
+
+/* ── VIEW SYSTEM ──────────────────────────────────────────────────────── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── HERO ─────────────────────────────────────────────────────────────── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  padding-top: 64px;
+}
+
+#bg-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: 0.45; z-index: 0;
+}
+
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(13,17,23,0.55) 0%,
+    rgba(13,17,23,0.3)  50%,
+    rgba(13,17,23,1)    100%);
+  z-index: 1;
+}
+
+.hero-content {
+  position: relative; z-index: 2;
+  text-align: center;
+  padding: 60px 24px;
+  max-width: 700px; width: 100%;
+  margin: 0 auto;
+}
+
+.hero-tag {
+  display: inline-block;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 20px;
+  animation: fadeUp 0.6s ease both;
+}
+
+.hero-h1 {
+  font-family: var(--font-d);
+  font-size: clamp(38px, 7vw, 72px);
+  font-weight: 700; line-height: 1.1;
+  color: var(--text); margin-bottom: 20px;
+  animation: fadeUp 0.6s 0.15s ease both;
+}
+
+.hero-h1 .grad {
+  background: linear-gradient(135deg, var(--gold), var(--gold-lt));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  color: var(--muted); font-size: 16px; line-height: 1.7;
+  max-width: 420px; margin: 0 auto 40px;
+  animation: fadeUp 0.6s 0.3s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ── FORM ─────────────────────────────────────────────────────────────── */
+.route-form {
+  max-width: 480px; margin: 0 auto;
+  animation: fadeUp 0.6s 0.45s ease both;
+}
+
+.form-card { padding: 28px; box-shadow: 0 0 60px -10px hsl(38 92% 50% / 0.25); }
+
+.input-wrap { position: relative; margin-bottom: 12px; }
+
+.input-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 16px; pointer-events: none;
+}
+
+.form-select {
+  width: 100%; height: 52px;
+  padding: 0 16px 0 44px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: var(--font-b); font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  cursor: pointer; appearance: none; -webkit-appearance: none;
+}
+.form-select option { background: #1a2030; color: var(--text); }
+.form-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px hsl(38 92% 50% / 0.15);
+}
+
+.connector { display:flex; align-items:center; justify-content:center; height:16px; margin-bottom:12px; }
+.connector-line { width:1px; height:100%; background:var(--border); }
+
+.btn-find {
+  width: 100%; height: 54px; margin-top: 8px;
+  background: linear-gradient(135deg, var(--gold-dk), var(--gold), var(--gold-lt));
+  border: none; border-radius: 12px;
+  color: #1a0f00;
+  font-family: var(--font-b); font-size: 16px; font-weight: 700;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.btn-find:hover { opacity: 0.92; transform: scale(1.01); }
+.btn-find:active { transform: scale(0.98); }
+
+/* ── RESULT ───────────────────────────────────────────────────────────── */
+#result-area { margin-top: 18px; }
+
+.fare-banner {
+  background: linear-gradient(135deg, rgba(38,32,10,0.9), rgba(60,45,10,0.9));
+  border: 1px solid rgba(251,191,36,0.3);
+  border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 12px;
+  animation: fadeUp 0.4s ease both;
+}
+.fare-label { font-size: 12px; color: #c8a84a; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.fare-amount { font-size: 52px; font-weight: 700; color: var(--gold); line-height: 1; margin: 8px 0; }
+.fare-meta { display:flex; justify-content:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+.fare-pill { background:rgba(251,191,36,0.15); border:1px solid rgba(251,191,36,0.25); border-radius:20px; padding:3px 12px; font-size:12px; color:#c8a84a; }
+
+.stats-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; animation: fadeUp 0.4s 0.1s ease both; }
+.stat-box { background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center; }
+.stat-val { font-family:var(--font-d); font-size:26px; font-weight:700; color:var(--gold); }
+.stat-lbl { font-size:12px; color:var(--muted); margin-top:3px; }
+
+.route-title { font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; animation: fadeUp 0.4s 0.15s ease both; }
+
+.station-list { animation: fadeUp 0.4s 0.2s ease both; }
+.station-item {
+  padding: 10px 14px; margin-bottom: 5px;
+  border-radius: 10px; border-left: 4px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  font-size: 14px; display:flex; align-items:center; gap:8px;
+}
+.station-item.red-line   { border-left-color:var(--red);   background:rgba(239,68,68,0.07); }
+.station-item.blue-line  { border-left-color:var(--blue);  background:rgba(59,130,246,0.07); }
+.station-item.green-line { border-left-color:var(--green); background:rgba(34,197,94,0.07); }
+.station-num { width:22px; height:22px; background:rgba(255,255,255,0.08); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+.tag-start { color:var(--blue); font-weight:700; font-size:12px; }
+.tag-end   { color:var(--green); font-weight:700; font-size:12px; }
+
+.interchange-badge {
+  margin:5px 0; padding:8px 14px;
+  background:rgba(251,191,36,0.1); border:1px dashed rgba(251,191,36,0.3);
+  border-radius:8px; font-size:13px; color:#c8a84a; font-weight:600; text-align:center;
+}
+
+.error-box { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:12px; padding:14px; color:#fca5a5; font-size:14px; }
+
+.loading { text-align:center; padding:20px; color:var(--gold); font-size:14px; }
+.spinner { display:inline-block; width:18px; height:18px; border:2px solid rgba(251,191,36,0.3); border-top-color:var(--gold); border-radius:50%; animation:spin 0.7s linear infinite; margin-right:8px; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── SAFETY SECTION ───────────────────────────────────────────────────── */
+#safety-section {
+  padding: 80px 40px;
+  background: var(--bg2);
+}
+
+.section-center { max-width:960px; margin:0 auto; text-align:center; }
+.section-tag { font-size:11px; font-weight:600; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
+.section-title { font-family:var(--font-d); font-size:clamp(26px,4vw,38px); font-weight:700; color:var(--text); margin-bottom:48px; }
+
+.cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; }
+
+.safety-card { padding:28px; text-align:center; transition:box-shadow 0.3s, transform 0.3s; }
+.safety-card:hover { box-shadow:0 0 40px -10px hsl(38 92% 50% / 0.25); transform:translateY(-4px); }
+.card-icon { width:56px; height:56px; background:rgba(251,191,36,0.1); border-radius:14px; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:26px; }
+.card-title { font-family:var(--font-d); font-size:18px; font-weight:600; color:var(--text); margin-bottom:10px; }
+.card-desc { color:var(--muted); font-size:14px; line-height:1.7; }
+
+/* ── FOOTER ───────────────────────────────────────────────────────────── */
+footer { border-top:1px solid var(--border); padding:28px 40px; text-align:center; color:var(--muted); font-size:13px; line-height:1.8; }
+
+/* ── MAP & ABOUT VIEWS ────────────────────────────────────────────────── */
+#map-view, #about-view { padding-top:80px; min-height:100vh; padding-bottom:60px; }
+
+.inner { max-width:960px; margin:0 auto; padding:0 24px; }
+
+.back-btn {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(255,255,255,0.06); border:1px solid var(--border);
+  border-radius:10px; padding:10px 18px;
+  color:var(--text); font-family:var(--font-b); font-size:14px;
+  cursor:pointer; margin-bottom:36px; transition:background 0.2s;
+}
+.back-btn:hover { background:rgba(255,255,255,0.1); }
+
+.page-tag { font-size:11px; font-weight:600; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
+.page-title { font-family:var(--font-d); font-size:clamp(28px,4vw,42px); font-weight:700; color:var(--text); margin-bottom:14px; }
+.page-title .grad { background:linear-gradient(135deg,var(--gold),var(--gold-lt)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.page-sub { color:var(--muted); font-size:14px; line-height:1.7; max-width:560px; margin-bottom:32px; }
+
+.legend-row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:28px; }
+.legend-pill { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px; padding:10px 16px; }
+.legend-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+.legend-info .ln { font-size:13px; font-weight:600; color:var(--text); }
+.legend-info .ls { font-size:11px; color:var(--muted); }
+
+.map-frame { border-radius:20px; overflow:hidden; box-shadow:0 0 60px -10px hsl(38 92% 50% / 0.2); border:1px solid rgba(251,191,36,0.2); }
+.map-frame img { width:100%; display:block; object-fit:contain; }
+.map-tip { text-align:center; font-size:12px; color:var(--muted); margin-top:12px; }
+
+.about-hero { padding:32px; margin-bottom:20px; box-shadow:0 0 60px -10px hsl(38 92% 50% / 0.15); }
+.about-hero p { color:var(--muted); font-size:14px; line-height:1.8; margin-bottom:12px; }
+.about-hero p:last-child { margin-bottom:0; }
+.about-hero strong { color:var(--text); }
+
+.tech-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-bottom:24px; }
+.tech-card { padding:22px; }
+.tech-header { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.tech-icon { width:38px; height:38px; background:rgba(251,191,36,0.1); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.tech-title { font-family:var(--font-d); font-size:15px; font-weight:600; color:var(--text); }
+.tech-desc { color:var(--muted); font-size:13px; line-height:1.7; }
+
+.about-footer-note { text-align:center; padding:20px; color:var(--muted); font-size:12px; line-height:1.8; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); }
+
+@media (max-width:600px) {
+  header { padding:0 20px; }
+  nav { gap:18px; }
+  #safety-section { padding:60px 20px; }
+  footer { padding:20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo" onclick="showView('home')">
+    <img src="{{ url_for('static', filename='metro_logo.png') }}" alt="Hyderabad Metro Rail Logo" class="logo-img" />
+    <span class="logo-text">Hyd<span>Metro</span></span>
+  </div>
+  <nav>
+    <button onclick="showView('map')">Maps</button>
+    <button onclick="showView('about')">About</button>
+  </nav>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!--  HOME VIEW                                                               -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div id="home-view" class="view active">
+
+  <section id="hero">
+    <!--
+      VIDEO BACKGROUND
+      ─────────────────
+      1. Download video from: https://www.pexels.com/video/metro-train-18468851/
+      2. Rename the file to:  metro-bg.mp4
+      3. Place it in the SAME folder as this index.html file
+    -->
+    <video id="bg-video" autoplay loop muted playsinline>
+      <source src="{{ url_for('static', filename='metro-bg.mp4') }}" type="video/mp4" />
+    </video>
+    <div class="hero-overlay"></div>
+
+    <div class="hero-content">
+      <div class="hero-tag">🚇 Hyderabad Metro Rail</div>
+
+      <h1 class="hero-h1">
+        Your Route <br />
+        <span class="grad">Instantly</span>
+      </h1>
+
+      <p class="hero-sub">
+        Fastest route · Exact fare · Exact time .
+      </p>
+
+      <!-- Route Form -->
+      <div class="route-form">
+        <div class="form-card glass">
+
+          <div class="input-wrap">
+            <div class="input-icon">📍</div>
+            <select class="form-select" id="source-select">
+              <option value="">Starting point...</option>
+            </select>
+          </div>
+
+          <div class="connector"><div class="connector-line"></div></div>
+
+          <div class="input-wrap">
+            <div class="input-icon">🏁</div>
+            <select class="form-select" id="dest-select">
+              <option value="">Destination...</option>
+            </select>
+          </div>
+
+          <button class="btn-find" onclick="findRoute()">
+            🔍 &nbsp;Find Route &amp; Fare
+          </button>
+
+          <div id="result-area"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Safety Tips -->
+  <section id="safety-section">
+    <div class="section-center">
+      <div class="section-tag">Passenger Guidelines</div>
+      <div class="section-title">Travel Safe on the Metro</div>
+      <div class="cards-grid">
+
+        <div class="safety-card glass">
+          <div class="card-icon">🟡</div>
+          <div class="card-title">Stay Behind Yellow Line</div>
+          <div class="card-desc">Always stand behind the yellow safety line on the platform. Never lean over the edge while waiting for the train to arrive. Your safety is the top priority.</div>
+        </div>
+
+        <div class="safety-card glass">
+          <div class="card-icon">🤝</div>
+          <div class="card-title">Hold On &amp; Stay Alert</div>
+          <div class="card-desc">Hold handrails firmly on escalators and inside the train. Keep your belongings close, avoid distractions, and stay aware of your surroundings at all times.</div>
+        </div>
+
+        <div class="safety-card glass">
+          <div class="card-icon">👁️</div>
+          <div class="card-title">Be Aware &amp; Respectful</div>
+          <div class="card-desc">Offer seats to elderly, pregnant, and differently-abled passengers. Report any suspicious objects or behaviour to metro staff or security immediately.</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 &nbsp;·&nbsp; Holy Mary Institute of Technology and Science &nbsp;·&nbsp; Academic Project
+    <br />All metro data sourced from LTMRHL (L&T Metro Rail Hyderabad Limited)
+  </footer>
+
+</div><!-- /home-view -->
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!--  MAP VIEW                                                                -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div id="map-view" class="view">
+  <div class="inner">
+
+    <button class="back-btn" onclick="showView('home')">← Back to Route Finder</button>
+
+    <div class="page-tag">Network Overview</div>
+    <h2 class="page-title">Hyderabad Metro <span class="grad">Network Map</span></h2>
+    <p class="page-sub">
+      Three lines covering the city — Red (Miyapur ↔ LB Nagar),
+      Blue (Nagole ↔ Raidurg) and Green (JBS ↔ MG Bus Station).
+      Interchange stations connect all three lines seamlessly.
+    </p>
+
+    <div class="legend-row">
+      <div class="legend-pill">
+        <div class="legend-dot" style="background:#ef4444"></div>
+        <div class="legend-info">
+          <div class="ln">Red Line — Miyapur ↔ LB Nagar</div>
+          <div class="ls">27 stations</div>
+        </div>
+      </div>
+      <div class="legend-pill">
+        <div class="legend-dot" style="background:#3b82f6"></div>
+        <div class="legend-info">
+          <div class="ln">Blue Line — Nagole ↔ Raidurg</div>
+          <div class="ls">23 stations</div>
+        </div>
+      </div>
+      <div class="legend-pill">
+        <div class="legend-dot" style="background:#22c55e"></div>
+        <div class="legend-info">
+          <div class="ln">Green Line — JBS ↔ MG Bus Station</div>
+          <div class="ls">9 stations</div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      METRO MAP IMAGE
+      ────────────────
+      Place your metro map image as "metro_map.jpg"
+      in the SAME folder as this index.html file
+    -->
+    <div class="map-frame">
+      <img src="{{ url_for('static', filename='metro_map.jpg') }}" alt="Hyderabad Metro Network Map" />
+    </div>
+
+    <p class="map-tip">📌 Right-click → Open image in new tab for full resolution</p>
+
+  </div>
+</div><!-- /map-view -->
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!--  ABOUT VIEW                                                              -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<div id="about-view" class="view">
+  <div class="inner">
+
+    <button class="back-btn" onclick="showView('home')">← Back to Route Finder</button>
+
+    <div class="page-tag">About This Project</div>
+    <h2 class="page-title">Hyderabad Metro <span class="grad">Route Finder</span></h2>
+
+    <div class="about-hero glass">
+      <p>
+        This web application was developed as an academic project by Rohith and team from the Department of Computer Science and Engineering at Holy Mary Institute of Technology and Science.
+The system models the complete Hyderabad Metro network as a weighted graph and uses Dijkstra’s algorithm to compute the fastest path between stations. Fare calculation is powered by a Decision Tree Regressor trained on official revised fare zones, ensuring accurate and real-time ticket pricing.
+      </p>
+      <p>
+       The project aims to build an intelligent Hyderabad Metro Route Planning System that helps commuters find the shortest route and calculate the exact fare automatically using real-world algorithms and machine learning techniques.The system models the complete Hyderabad Metro network as a weighted graph and uses Dijkstra’s algorithm to compute the fastest path between stations. Fare calculation is powered by a Decision Tree Regressor trained on official revised fare zones, ensuring accurate and real-time ticket pricing.
+This project demonstrates the practical application of Data Structures, Graph Algorithms, and Machine Learning in solving real-world urban transportation problems.
+
+
+      </p>
+    </div>
+
+    <div class="about-footer-note">
+      © 2026 &nbsp;·&nbsp; Holy Mary Institute of Technology and Science &nbsp;·&nbsp; Academic Project
+      <br />All metro data sourced from HMRL (L&T Hyderabad Metro Rail Limited)websites - hmrl.co.in , ltmetro.com
+      <br />Backend: Python · Flask · scikit-learn · Dijkstra's Algorithm
+    </div>
+
+  </div>
+</div><!-- /about-view -->
+
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<!--  JAVASCRIPT                                                              -->
+<!-- ════════════════════════════════════════════════════════════════════════ -->
+<script>
+
+// ── VIEW SWITCHING ────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(name + '-view').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── LOAD STATIONS FROM FLASK ───────────────────────────────────────────────
+window.addEventListener('load', function () {
+  fetch('/get_stations')
+    .then(r => r.json())
+    .then(stations => {
+      const src  = document.getElementById('source-select');
+      const dest = document.getElementById('dest-select');
+      stations.forEach(s => {
+        src.add(new Option(s, s));
+        dest.add(new Option(s, s));
+      });
+    })
+    .catch(() => {
+      // Flask not running — load sample stations for preview
+      const samples = [
+        'Miyapur','JNTU College','KPHB Colony','Kukatpally',
+        'Dr. B R Ambedkar Balanagar','Moosapet','Bharath Nagar',
+        'Erragadda','ESI Hospital','S R Nagar','Ameerpet',
+        'Punjagutta','Irrum Manzil','Khairatabad','Lakdikapul',
+        'Assembly','Nampally','Gandhi Bhavan','Osmania Medical College',
+        'MG Bus Station','Malakpet','New Market','Musarambagh',
+        'Dilsukhnagar','Chaitanyapuri','Victoria Memorial','LB Nagar',
+        'Nagole','Uppal','Stadium','NGRI','Habsiguda','Tarnaka',
+        'Mettuguda','Secunderabad East','Parade Ground','Paradise',
+        'Rasool Pura','Prakash Nagar','Begumpet','Madhura Nagar',
+        'Yousufguda','Jubilee Hills Check Post','Peddamma Gudi',
+        'Madhapur','Durgam Cheruvu','Hitec City','Raidurg',
+        'JBS','Secunderabad West','Gandhi Hospital','Musheerabad',
+        'RTC X Roads','Chikkadpally','Narayanguda','Sultan Bazar'
+      ];
+      const src  = document.getElementById('source-select');
+      const dest = document.getElementById('dest-select');
+      samples.sort().forEach(s => {
+        src.add(new Option(s, s));
+        dest.add(new Option(s, s));
+      });
+    });
+});
+
+// ── FIND ROUTE ────────────────────────────────────────────────────────────
+function findRoute() {
+  const source = document.getElementById('source-select').value;
+  const dest   = document.getElementById('dest-select').value;
+  const area   = document.getElementById('result-area');
+
+  if (!source || !dest) {
+    area.innerHTML = '<div class="error-box">⚠️ Please select both stations!</div>';
+    return;
+  }
+  if (source === dest) {
+    area.innerHTML = '<div class="error-box">⚠️ Source and destination cannot be the same!</div>';
+    return;
+  }
+
+  area.innerHTML = '<div class="loading"><span class="spinner"></span> Finding best route...</div>';
+
+  fetch('/find_route', {
+    method : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body   : JSON.stringify({ source: source, destination: dest })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      area.innerHTML = `<div class="error-box">❌ ${data.error}</div>`;
+      return;
+    }
+
+    const zoneLabels = {
+      1:'Zone 1 · ≤2 km',    2:'Zone 2 · 2–4 km',
+      3:'Zone 3 · 4–6 km',   4:'Zone 4 · 6–9 km',
+      5:'Zone 5 · 9–12 km',  6:'Zone 6 · 12–15 km',
+      7:'Zone 7 · 15–18 km', 8:'Zone 8 · 18–21 km',
+      9:'Zone 9 · 21–24 km', 10:'Zone 10 · >24 km'
+    };
+
+    let html = '';
+
+    // Fare banner
+    html += `
+      <div class="fare-banner">
+        <div class="fare-label">🎫 Ticket Price</div>
+        <div class="fare-amount">Rs. ${data.fare}</div>
+        <div class="fare-meta">
+          <span class="fare-pill">📏 ${data.distance_km} km</span>
+          <span class="fare-pill">📍 ${zoneLabels[data.fare_zone] || 'Zone ' + data.fare_zone}</span>
+          <span class="fare-pill">🌳 Decision Tree Model</span>
+        </div>
+      </div>`;
+
+    // Stats
+    html += `
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-val">⏱ ${data.total_time}</div>
+          <div class="stat-lbl">Minutes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">🚉 ${data.num_stations}</div>
+          <div class="stat-lbl">Stations</div>
+        </div>
+      </div>`;
+
+    // Route list
+    html += `<div class="route-title">Your Route</div><div class="station-list">`;
+
+    data.path.forEach((st, i) => {
+      const lineClass =
+        st.current_line === 'Red'   ? 'red-line'   :
+        st.current_line === 'Blue'  ? 'blue-line'  :
+        st.current_line === 'Green' ? 'green-line' : '';
+
+      const startTag = i === 0 ? ` <span class="tag-start">(START)</span>` : '';
+      const endTag   = i === data.path.length - 1 ? ` <span class="tag-end">(END)</span>` : '';
+
+      html += `
+        <div class="station-item ${lineClass}">
+          <div class="station-num">${i + 1}</div>
+          <span>${st.name}${startTag}${endTag}</span>
+        </div>`;
+
+      if (st.change_line) {
+        html += `<div class="interchange-badge">🔄 Change: ${st.from_line} Line → ${st.to_line} Line</div>`;
+      }
+    });
+
+    html += `</div>`;
+    area.innerHTML = html;
+  })
+  .catch(() => {
+    area.innerHTML = '<div class="error-box">❌ Cannot connect to server. Make sure Flask (app.py) is running.</div>';
+  });
+}
+
+</script>
+</body>
+</html>
