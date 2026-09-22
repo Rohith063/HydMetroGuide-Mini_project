@@ -7,16 +7,6 @@ This repository implements the complete backend analytics engine and the web app
 
 ---
 
-## 👥 Authors & Contributors
-- **Renuguntla Rohith** (Holy Mary Institute of Technology and Science)
-- **Dharani Kommoji** (Holy Mary Institute of Technology and Science)
-- **Koturi Gnanendra** (Holy Mary Institute of Technology and Science)
-- **H Hima Giri** (Holy Mary Institute of Technology and Science)
-- **S Srinivas** (Associate Professor, Holy Mary Institute of Technology and Science)
-- **Bandaru Ramana** (Associate Professor, Holy Mary Institute of Technology and Science)
-
----
-
 ## 🚀 Key Features
 
 * **Time-Optimal Routing**: Models the metro network as a weighted undirected graph of **64 stations** across 3 corridors. Uses **Dijkstra's Algorithm** with min-heap priority queues to compute time-optimal paths.
