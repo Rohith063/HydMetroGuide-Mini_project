@@ -94,7 +94,6 @@ requirements.txt       Python packages
 
 - Official fares are fixed by distance, so a lookup table would also work. The Decision Tree was used to learn how a model can recover threshold rules.
 - The model is trained on points taken from the fare slabs, not on real ticket records.
-- A trip of exactly 2.0 km is currently placed in the ₹17 slab instead of ₹11.
 - Travel times and fares are stored in the code and don't update automatically. Waiting time and line-change time are not included.
 
 ## Team

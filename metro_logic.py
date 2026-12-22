@@ -35,15 +35,18 @@ class HyderabadMetroAnalytics:
         #         Using 3 points per zone (low, mid, high boundary) ensures
         #         every real-world distance maps to the correct fare leaf.
 
+        # FIX 3: The last point of each zone is its exact upper limit (e.g. 2.0 km),
+        #         so a trip that ends on a limit gets the lower zone's fare.
+
         self._zone_mid_kms = np.array([
-            [0.5], [1.0], [1.9],    # Zone 1  ≤2 km      → ₹11
-            [2.1], [3.0], [3.9],    # Zone 2  2–4 km     → ₹17
-            [4.1], [5.0], [5.9],    # Zone 3  4–6 km     → ₹28
-            [6.1], [7.5], [8.9],    # Zone 4  6–9 km     → ₹37
-            [9.1], [10.5], [11.9],  # Zone 5  9–12 km    → ₹47
-            [12.1], [13.5], [14.9], # Zone 6  12–15 km   → ₹51
-            [15.1], [16.5], [17.9], # Zone 7  15–18 km   → ₹56
-            [18.1], [19.5], [20.9], # Zone 8  18–21 km   → ₹61
+            [0.5], [1.0], [2.0],    # Zone 1  ≤2 km      → ₹11
+            [2.1], [3.0], [4.0],    # Zone 2  2–4 km     → ₹17
+            [4.1], [5.0], [6.0],    # Zone 3  4–6 km     → ₹28
+            [6.1], [7.5], [9.0],    # Zone 4  6–9 km     → ₹37
+            [9.1], [10.5], [12.0],  # Zone 5  9–12 km    → ₹47
+            [12.1], [13.5], [15.0], # Zone 6  12–15 km   → ₹51
+            [15.1], [16.5], [18.0], # Zone 7  15–18 km   → ₹56
+            [18.1], [19.5], [21.0], # Zone 8  18–21 km   → ₹61
             [21.1], [23.0], [30.0], # Zone 9  >21 km     → ₹69
         ])
 
@@ -371,8 +374,8 @@ if __name__ == "__main__":
     print("=" * 55)
     print("  Fare Model Verification")
     print("=" * 55)
-    test_distances = [1.0, 3.0, 5.0, 7.5, 10.5, 13.5, 16.5, 19.5, 22.5, 25.5, 30.0]
-    expected_fares = [11,  17,  28,  37,  47,   51,   56,   61,   69,   69,   69]
+    test_distances = [1.0, 2.0, 3.0, 5.0, 7.5, 10.5, 13.5, 16.5, 19.5, 22.5, 25.5, 30.0]
+    expected_fares = [11, 11,  17,  28,  37,  47,   51,   56,   61,   69,   69,   69]
     all_pass = True
     for dist, expected in zip(test_distances, expected_fares):
         predicted = metro.calculate_fare(dist)
