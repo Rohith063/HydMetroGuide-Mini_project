@@ -1,135 +1,102 @@
-# Hyderabad Metro Analytics: Route Optimization & Fare Prediction
+# Hyderabad Metro Route Optimizer & Fare Predictor
 
-A hybrid framework combining graph-theoretic route optimization and machine learning-based fare estimation to assist urban commuters navigating the Hyderabad Metro Rail (HMRL) network.
+A Flask web app that finds the fastest route between any two Hyderabad Metro stations and estimates the fare.
 
-This repository implements the complete backend analytics engine and the web application interface presented in the research paper: 
-**"A Hybrid Graph-Theoretic and Machine Learning Framework for Urban Metro Route Optimization and Fare Prediction: A Case Study of Hyderabad Metro Rail"**
+**[Live demo](https://a-hybrid-graph-theoretic-and-machin.vercel.app)**
 
----
+![Hyderabad Metro network map](static/metro_map.jpg)
 
-## 🚀 Key Features
+## Features
 
-* **Time-Optimal Routing**: Models the metro network as a weighted undirected graph of **64 stations** across 3 corridors. Uses **Dijkstra's Algorithm** with min-heap priority queues to compute time-optimal paths.
-* **Interchange Support**: Accurately handles transfer-point routing across the Red, Blue, and Green lines at major interchange hubs (Ameerpet, Parade Ground, and MG Bus Station).
-* **Machine Learning-Based Fare Estimation**: Implements a **Decision Tree Regressor** trained on the official Fare Fixation Committee (FFC) tariff structure to calculate fares based on journey distance.
-* **Interactive UI**: Flask-based web application with a responsive user interface featuring a full-screen cityscape video background, a zoomable metro network map, and station-by-station path directions with line change indications.
+- Fastest route between any two of 56 stations on the Red, Blue and Green lines
+- Line changes at the 3 interchange stations: Ameerpet, MG Bus Station and Parade Ground
+- Travel time, distance, station count and estimated fare for each trip
+- Station-by-station directions
 
----
+## How it works
 
-## 🛠️ Tech Stack
-* **Language**: Python 3.8+
-* **Backend Framework**: Flask (Micro web framework)
-* **Mathematical Operations**: NumPy
-* **Machine Learning**: Scikit-Learn (Decision Tree Regressor)
-* **Frontend**: HTML5, CSS3, JavaScript
+### 1. Route: Dijkstra's algorithm
 
----
+Stations are nodes and the track between neighbouring stations is an edge. Each edge has a travel time in minutes and a distance in kilometres.
 
-## 🔬 Core Methodology
+Dijkstra's algorithm is written from scratch in `metro_logic.py`, using Python's `heapq` as the priority queue. It minimises travel time, then the distance is added up along the chosen route. With a priority queue, the time complexity is `O((V + E) log V)`.
 
-### 1. Dual-Weight Graph Modeling
-The network maintains two parallel graph representations:
-* **Time-weighted Graph**: Edges represent travel time between adjacent stations (in minutes) for routing optimization.
-* **Distance-weighted Graph**: Edges represent physical distance (in kilometers) to determine cumulative travel distance.
+### 2. Fare: Decision Tree
 
-### 2. Route Optimization (Dijkstra)
-Using a min-heap priority queue, Dijkstra's algorithm retrieves the minimum tentative time node at each step. This allows real-time route query execution in **sub-millisecond** time:
-$$\text{Time Complexity: } O((V + E) \log V)$$
+Metro fares follow fixed distance slabs:
 
-### 3. Fare Prediction (Decision Tree Regression vs. Linear Regression)
-The official Hyderabad Metro fare follows a discrete step-function:
-* **Zone 1 (≤2 km)**: ₹11
-* **Zone 2 (2–4 km)**: ₹17
-* **Zone 3 (4–6 km)**: ₹28
-* ...
-* **Zone 9 (>21 km)**: ₹69
+| Distance | Fare | Distance | Fare |
+|---|---|---|---|
+| Up to 2 km | ₹11 | 12–15 km | ₹51 |
+| 2–4 km | ₹17 | 15–18 km | ₹56 |
+| 4–6 km | ₹28 | 18–21 km | ₹61 |
+| 6–9 km | ₹37 | Over 21 km | ₹69 |
+| 9–12 km | ₹47 | | |
 
-* **Linear Regression Failure**: Fitting a continuous line to discrete steps results in decimal fares (e.g. ₹48.2) and high error rates ($\text{MAE} \approx 3.45$).
-* **Decision Tree Regression Success**: By partitioning distances using threshold splits, the Decision Tree Regressor mirrors the staircase tariff structure perfectly, achieving zero error ($\text{MAE} = 0.0$, $R^2 = 1.0$) on all test cases.
+A scikit-learn `DecisionTreeRegressor` is trained on 27 sample distances, 3 from each slab. A tree suits this data because it splits on thresholds, while a straight line cannot follow the steps.
 
----
+## Tech stack
 
-## 📂 Project Structure
-```text
-├── app.py                   # Flask server entry point & API endpoints
-├── metro_logic.py           # Dijkstra router & Decision Tree fare engine
-├── create_ppt.py            # Script generating presentation materials
-├── requirements.txt         # Project dependencies
-├── templates/
-│   └── index.html           # Web UI layout
-└── static/
-    ├── metro-bg.mp4         # Immersive video background
-    ├── metro_logo.png       # HMRL branding logo
-    └── metro_map.jpg        # Zoomable Hyderabad Metro network map
-```
+Python, Flask, scikit-learn, NumPy, HTML, CSS, JavaScript, Vercel
 
----
+## Run it locally
 
-## 🖥️ Running the Project Locally
-
-### 1. Prerequisites
-Ensure you have **Python 3.8+** installed.
-
-### 2. Clone and Setup Environment
 ```bash
-# Clone the repository (if downloaded from GitHub)
-git clone https://github.com/Rohith063/hyderabad-metro-analytics.git
-cd hyderabad-metro-analytics
-
-# Create a virtual environment
+git clone https://github.com/Rohith063/HydMetroGuide-Mini_project.git
+cd HydMetroGuide-Mini_project
 python -m venv venv
-
-# Activate the virtual environment
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-```bash
+venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 4. Launch the Server
-```bash
 python app.py
 ```
-Open [http://localhost:5000](http://localhost:5000) in your web browser to explore the dashboard.
 
----
+Then open http://localhost:5000.
 
-## 🌐 API Endpoints
+## API
 
-### `GET /get_stations`
-Returns an alphabetical JSON list of all 64 available stations.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/get_stations` | List all station names |
+| POST | `/find_route` | Find a route and estimate its fare |
 
-### `POST /find_route`
-Computes the optimal path, travel metrics, and predicted fare between two stations.
-* **Payload**:
-  ```json
-  {
-    "source": "LB Nagar",
-    "destination": "Hitec City"
-  }
-  ```
-* **Response**:
-  ```json
-  {
-    "success": true,
-    "distance_km": 24.3,
-    "total_time": 50,
-    "fare": 69,
-    "fare_zone": 9,
-    "num_stations": 21,
-    "path": [
-      { "name": "LB Nagar", "lines": ["Red"], "current_line": "Red" },
-      ...
-    ]
-  }
-  ```
+Example request to `/find_route`:
 
----
+```json
+{ "source": "LB Nagar", "destination": "Hitec City" }
+```
 
-## 🎓 Acknowledgments
-The authors express their gratitude to the **Department of Computer Science & Engineering (Data Science) at Holy Mary Institute of Technology and Science (HITS), Hyderabad** for providing computational resources and academic guidance throughout this study.
+Main fields in the response:
+
+```json
+{
+  "success": true,
+  "total_time": 50,
+  "distance_km": 22.2,
+  "num_stations": 24,
+  "fare": 69,
+  "fare_zone": 9
+}
+```
+
+The response also has a `path` list with each station, its line and any line change.
+
+## Project structure
+
+```text
+app.py                 Flask server and API routes
+metro_logic.py         Metro graph, Dijkstra's algorithm and fare model
+templates/index.html   Web page
+static/                Images and background video
+requirements.txt       Python packages
+```
+
+## Limitations
+
+- Official fares are fixed by distance, so a lookup table would also work. The Decision Tree was used to learn how a model can recover threshold rules.
+- The model is trained on points taken from the fare slabs, not on real ticket records.
+- A trip of exactly 2.0 km is currently placed in the ₹17 slab instead of ₹11.
+- Travel times and fares are stored in the code and don't update automatically. Waiting time and line-change time are not included.
+
+## Team
+
+Mini project by B.Tech Data Science students at Holy Mary Institute of Technology & Science, Hyderabad. Team lead: [Rohith Renuguntla](https://github.com/Rohith063).
